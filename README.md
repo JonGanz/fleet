@@ -136,6 +136,7 @@ Each tool's README has the full reference (flags, exit codes, behaviour).
   - `status` — show the active ticket and windows, including crashed (dead) ones
   - `targets [--ticket <id>]` — list a ticket's runnable `repo:run-name` targets
   - `logs <repo:run-name> [-n N]` — print an app's recent output, even after it crashed
+  - `send <repo:run-name> [text]` — type text into a running app's pane (REPLs, stdin) and print the reply
   - `attach [repo:run-name]` — attach your terminal to the fleet tmux session (humans only)
 - **`fleet-cache`** — [`cmd/fleet-cache/README.md`](cmd/fleet-cache/README.md)
   - `ensure <dir>` — link `<dir>/node_modules` from the shared cache (run for you by `fleet-task new`)

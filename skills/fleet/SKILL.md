@@ -118,6 +118,7 @@ fleet-run start --ticket <TICKET> api:dev admin-ui:dev --json   # or --all
 fleet-run restart --ticket <TICKET> api:dev --json  # restart even if running
 fleet-run logs api:dev --lines 200 --json       # read output
 fleet-run stop --ticket <TICKET> api:dev --json # or --all
+fleet-run send api:repl "db.users.count()" --json   # type into a REPL, read reply
 ```
 
 - After `start`, poll `logs` for a readiness line (e.g. "listening on")
@@ -128,6 +129,14 @@ fleet-run stop --ticket <TICKET> api:dev --json # or --all
 - Exception: `runtime: windows` targets run inside `powershell.exe -NoExit`,
   which stays open after the app dies — their panes always look alive, so
   read `logs` to tell whether the app is still running.
+- `send` types text into a live app's pane (a REPL, or anything reading
+  stdin) and returns the pane tail after `--wait` (default 500ms). Raise
+  `--wait` for slow commands, or poll `logs` until the prompt returns; there
+  is no completion signal. Text starting with `-` needs `--` first. Use
+  `--no-enter` to type without submitting. It refuses a dead pane. Only send to
+  apps meant to take input: text sent to a plain dev server goes to its stdin
+  and does nothing useful. Don't send destructive commands (drop, delete)
+  to a REPL unless the user asked.
 - `targets` reports `running: true` only for the active ticket's live panes.
 - `stop --ticket X` only asserts X is active (it errors out otherwise); it is
   not a filter.

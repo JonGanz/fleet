@@ -322,6 +322,24 @@ blank rows tmux leaves between the output and its `Pane is dead (status N,
 ...)` line are dropped too, so they don't use up `N`. A target with no window
 exits 1. `--json`: `{"target", "window", "alive", "lines": [...]}`.
 
+### `fleet-run send <repo:run-name> [--no-enter] [--wait <duration>] [-n|--lines <N>] [--json] [--] [text]`
+
+Types `text` into the window's pane as if at the keyboard (`tmux send-keys
+-l -- <line>`, so words like `Enter` or `C-c` in the text are typed, not
+interpreted), then presses Enter, unless `--no-enter`. Multi-line text is
+typed one line at a time, Enter after each; CRLF and lone CR count as line
+breaks and one trailing break is dropped. No text presses Enter alone. Text
+starting with `-` needs `--` first. NUL bytes are a usage error.
+
+After `--wait` (default 500ms, max 5m) it prints the last `N` lines (default
+20) of the pane, like `logs`, so the REPL's reply is visible. A slow command
+needs a longer `--wait`, or a later `fleet-run logs`; there is no
+completion detection. A dead pane exits 1 (`start` respawns it); a target with
+no window exits 1. `--json`: `{"target", "window", "alive", "sent", "lines": [...]}`.
+
+`runtime: windows` targets type into `powershell.exe -NoExit`, so text goes to
+the PowerShell prompt once the app has exited, and to the app's stdin while it runs.
+
 ### `fleet-run attach [repo:run-name]`
 
 Attaches your terminal to the fleet session, first selecting the named
@@ -376,6 +394,7 @@ interactive terminal is covered by unit tests (`go test ./...`):
 - `cmd_targets_test.go` — target rows and the active-ticket rule for
   `running`.
 - `cmd_logs_test.go` — trimming captured output, dead-pane padding.
+- `cmd_send_test.go` — splitting text into typed lines.
 - `errors_test.go` — input-required errors map to exit 2.
 - `panes_test.go` — parsing `list-panes` output into pane state.
 - `start_logic_test.go` — explicit/`--all`/picker target resolution and its

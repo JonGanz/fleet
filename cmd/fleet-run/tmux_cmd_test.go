@@ -155,6 +155,15 @@ func TestRespawnPaneArgsWindows(t *testing.T) {
 	}
 }
 
+func TestSendArgs(t *testing.T) {
+	if got, want := sendEnterArgs("@3"), []string{"send-keys", "-t", "@3", "Enter"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("sendEnterArgs = %v, want %v", got, want)
+	}
+	if got, want := sendLiteralArgs("@3", "-n Enter"), []string{"send-keys", "-t", "@3", "-l", "--", "-n Enter"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("sendLiteralArgs = %v, want %v", got, want)
+	}
+}
+
 func TestSetSessionOptionArgs(t *testing.T) {
 	got := setSessionOptionArgs("@fleet_task_ticket", "PROJ-1234")
 	want := []string{"set-option", "-g", "@fleet_task_ticket", "PROJ-1234"}

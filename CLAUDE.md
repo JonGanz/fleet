@@ -229,12 +229,12 @@ to be disambiguated in the name). The picker/CLI form is `repo:run-name`; `confi
 `validateRunConfig` (run after the shared `internal/config` load) therefore rejects `:` in repo/run
 names and any two `<repo>-<run>` window names that collide.
 
-Commands: `start`, `restart`, `stop`, `status`, `targets`, `logs`, `attach` (`cmd_*.go`; `restart`
+Commands: `start`, `restart`, `stop`, `status`, `targets`, `logs`, `send`, `attach` (`cmd_*.go`; `restart`
 shares `start`'s code), plus `version`; all but `attach` and `version` take `--json`. `attach` is
 for humans (needs a terminal; `switch-client` inside the same tmux server, else `attach-session`).
 `start`/`restart`/`stop` take `repo:run-name` positionals or `--all` instead of the multiselect.
 Windows get `remain-on-exit on` (chained against the creation target, never the window name), so a
-crashed app is a dead pane that `status` reports, `logs` reads (`capture-pane`) and `start`
+crashed app is a dead pane that `status` reports, `logs` reads (`capture-pane`), `send` types into (`send-keys -l`) and `start`
 respawns; `restart` respawns live panes too. Existing windows are always targeted by tmux window
 id (`@N`), never by name, so dots in repo/run names work; `config.go` rejects `.`/`:` in
 `tmux.session_name`. `pre-run`/`post-run` hooks (`hooks.go`, on `internal/hooks`) run around each

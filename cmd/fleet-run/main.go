@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/JonGanz/fleet/internal/cli"
 )
@@ -36,6 +37,17 @@ Like start (same target selection and ticket switching), but a target whose
 app is still running is restarted (its pane respawned with the current
 command) instead of left alone. Missing windows are created and dead panes
 respawned, as with start. Exits 1 if any selected target failed.
+
+Flags:`
+	sendUsage = `Usage: fleet-run send <repo:run-name> [--no-enter] [--wait <duration>] [-n|--lines <N>] [--json] [--] [text]
+
+Type text into a running window's pane, as if at the keyboard, then press
+Enter (unless --no-enter). For apps that run a REPL or read stdin. Text with
+several lines is typed one line at a time, Enter after each. Omitting text
+presses Enter alone. After --wait (default 500ms, max 5m) the last N lines
+(default 20) of the pane are printed, so the reply is visible; a slow command
+may need a longer --wait or a later "fleet-run logs". Refuses a dead pane.
+Exits 1 if the target has no window.
 
 Flags:`
 	startUsage = `Usage: fleet-run start [--ticket <id>] [--all] [repo:run-name ...] [--json]
@@ -104,6 +116,7 @@ Usage:
   fleet-run status [--json]
   fleet-run targets [--ticket <id>] [--json]
   fleet-run logs <repo:run-name> [-n|--lines <N>] [--json]
+  fleet-run send <repo:run-name> [--no-enter] [--wait <duration>] [-n|--lines <N>] [--json] [--] [text]
   fleet-run attach [repo:run-name]
   fleet-run version
 
@@ -130,6 +143,8 @@ func run(args []string) error {
 		return runLogsCmd(rest)
 	case "restart":
 		return runRestartCmd(rest)
+	case "send":
+		return runSendCmd(rest)
 	case "start":
 		return runStartCmd(rest)
 	case "status":
@@ -187,6 +202,34 @@ func runLogsCmd(rest []string) error {
 
 func runRestartCmd(rest []string) error {
 	return runStartLike("restart", restartUsage, true, rest)
+}
+
+func runSendCmd(rest []string) error {
+	fs := newFlagSet("send")
+	lines := fs.Int("lines", 20, "number of pane lines to print afterwards, counted from the end")
+	fs.IntVar(lines, "n", 20, "shorthand for --lines")
+	noEnter := fs.Bool("no-enter", false, "type the text without pressing Enter")
+	wait := fs.Duration("wait", 500*time.Millisecond, "how long to wait before reading the pane")
+	asJSON := fs.Bool("json", false, "print machine-readable JSON instead of text")
+	pos, err := parseFlags(fs, sendUsage, rest)
+	if err != nil {
+		return ignoreHelp(err)
+	}
+	if len(pos) < 1 || len(pos) > 2 {
+		return cli.Usagef("send takes a repo:run-name argument and at most one text argument (got %d arguments)", len(pos))
+	}
+	text := ""
+	if len(pos) == 2 {
+		text = pos[1]
+	}
+	return runSend(sendOpts{
+		asJSON:  *asJSON,
+		label:   pos[0],
+		lines:   *lines,
+		noEnter: *noEnter,
+		text:    text,
+		wait:    *wait,
+	})
 }
 
 func runStartCmd(rest []string) error {

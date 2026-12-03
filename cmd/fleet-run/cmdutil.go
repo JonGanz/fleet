@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/JonGanz/fleet/internal/cli"
+	"github.com/JonGanz/fleet/internal/xdg"
 )
 
 // newFlagSet builds a quiet per-subcommand FlagSet: flag's own error/usage
@@ -49,4 +50,36 @@ func parseFlags(fs *flag.FlagSet, usage string, args []string) ([]string, error)
 		positional = append(positional, rest[0])
 		args = rest[1:]
 	}
+}
+
+// resolvePane finds the pane of a "repo:run-name" target in the fleet
+// session, for commands that act on one running window (logs, send). A
+// malformed label is a usage error; a target with no window is a plain error.
+func resolvePane(label string) (PaneInfo, error) {
+	repo, runName, ok := parsePairLabel(label)
+	if !ok {
+		return PaneInfo{}, cli.Usagef("invalid repo:run-name argument %q (expected the form \"repo:run-name\")", label)
+	}
+	rf, err := xdg.ReposFile()
+	if err != nil {
+		return PaneInfo{}, err
+	}
+	cfg, err := loadReposConfig(rf)
+	if err != nil {
+		return PaneInfo{}, err
+	}
+	session, err := requireSession(cfg)
+	if err != nil {
+		return PaneInfo{}, err
+	}
+	window := windowName(repo, runName)
+	panes, err := listPanes(session)
+	if err != nil {
+		return PaneInfo{}, err
+	}
+	pane, ok := findPane(panes, window)
+	if !ok {
+		return PaneInfo{}, fmt.Errorf("%s is not running (no window %q in session %q; see `fleet-run status`)", label, window, session)
+	}
+	return pane, nil
 }

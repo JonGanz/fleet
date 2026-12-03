@@ -375,6 +375,53 @@ func TestIntegrationRunHooks(t *testing.T) {
 
 // TestIntegrationStaleActive: the session is killed by hand while the server
 // survives; status must flag the stale record and stop must clear it.
+// TestIntegrationSend: text typed into a live REPL-like pane is echoed back,
+// multi-line text runs line by line, and a dead pane or missing window is refused.
+func TestIntegrationSend(t *testing.T) {
+	e := newITEnv(t)
+	repos := fmt.Sprintf(`tmux:
+  session_name: %s
+repos:
+  - name: backend
+    run:
+      - name: repl
+        cmd: "while read l; do echo got:$l; done"
+      - name: crash
+        cmd: "exit 3"
+`, itSession)
+	mustWrite(t, filepath.Join(e.cfgDir, "repos.yaml"), repos, 0o644)
+	if err := runJSON(t, &StartReport{}, "start", "--ticket", "A-1", "--all", "--json"); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	waitDead(t, "backend-crash")
+
+	var rep SendReport
+	if err := runJSON(t, &rep, "send", "backend:repl", "--wait", "300ms", "--json", "--", "-n -x Enter"); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	if !rep.Sent || !rep.Alive || !strings.Contains(strings.Join(rep.Lines, "\n"), "got:-n -x Enter") {
+		t.Errorf("send report = %+v", rep)
+	}
+
+	rep = SendReport{}
+	if err := runJSON(t, &rep, "send", "backend:repl", "one\ntwo", "--wait", "300ms", "--json"); err != nil {
+		t.Fatalf("send multi-line: %v", err)
+	}
+	if joined := strings.Join(rep.Lines, "\n"); !strings.Contains(joined, "got:one") || !strings.Contains(joined, "got:two") {
+		t.Errorf("multi-line report = %+v", rep)
+	}
+
+	if err := run([]string{"send", "backend:crash", "hi"}); err == nil || !strings.Contains(err.Error(), "exited") {
+		t.Errorf("dead pane: err = %v", err)
+	}
+	if err := run([]string{"send", "backend:nope", "hi"}); err == nil || !strings.Contains(err.Error(), "not running") {
+		t.Errorf("missing window: err = %v", err)
+	}
+	if err := run([]string{"send", "backend:repl", "--no-enter"}); cli.ExitCode(err) != 2 {
+		t.Errorf("--no-enter without text: err = %v", err)
+	}
+}
+
 func TestIntegrationStaleActive(t *testing.T) {
 	e := newITEnv(t)
 	if err := runJSON(t, &StartReport{}, "start", "--ticket", "A-1", "backend:api", "--json"); err != nil {

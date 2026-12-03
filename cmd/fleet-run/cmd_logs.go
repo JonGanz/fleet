@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/JonGanz/fleet/internal/cli"
-	"github.com/JonGanz/fleet/internal/xdg"
 )
 
 // maxLogLines caps --lines so a typo can't ask tmux for an absurd capture.
@@ -44,41 +43,18 @@ func lastLines(captured string, n int) []string {
 // Works on dead panes too (kept by remain-on-exit), which is how a crashed
 // app's output is read.
 func runLogs(label string, lines int, asJSON bool) error {
-	repo, runName, ok := parsePairLabel(label)
-	if !ok {
-		return cli.Usagef("invalid repo:run-name argument %q (expected the form \"repo:run-name\")", label)
-	}
 	if lines < 1 || lines > maxLogLines {
 		return cli.Usagef("--lines must be between 1 and %d (got %d)", maxLogLines, lines)
 	}
-
-	rf, err := xdg.ReposFile()
+	pane, err := resolvePane(label)
 	if err != nil {
 		return err
-	}
-	cfg, err := loadReposConfig(rf)
-	if err != nil {
-		return err
-	}
-	session, err := requireSession(cfg)
-	if err != nil {
-		return err
-	}
-
-	window := windowName(repo, runName)
-	panes, err := listPanes(session)
-	if err != nil {
-		return err
-	}
-	pane, ok := findPane(panes, window)
-	if !ok {
-		return fmt.Errorf("%s is not running (no window %q in session %q; see `fleet-run status`)", label, window, session)
 	}
 	captured, err := capturePane(pane, lines)
 	if err != nil {
 		return err
 	}
-	report := LogsReport{Target: label, Window: window, Alive: pane.Alive, Lines: lastLines(captured, lines)}
+	report := LogsReport{Target: label, Window: pane.Window, Alive: pane.Alive, Lines: lastLines(captured, lines)}
 	if asJSON {
 		return cli.PrintJSON(report)
 	}

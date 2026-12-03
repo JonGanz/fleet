@@ -168,6 +168,18 @@ func selectWindowArgs(windowID string) []string {
 	return []string{"select-window", "-t", windowID}
 }
 
+// sendEnterArgs builds argv pressing Enter in a window.
+func sendEnterArgs(windowID string) []string {
+	return []string{"send-keys", "-t", windowID, "Enter"}
+}
+
+// sendLiteralArgs builds argv typing text into a window verbatim: -l stops
+// tmux reading words like "Enter" or "C-c" in text as key names, and "--"
+// stops text starting with "-" being read as a flag.
+func sendLiteralArgs(windowID, text string) []string {
+	return []string{"send-keys", "-t", windowID, "-l", "--", text}
+}
+
 // setSessionOptionArgs builds argv for setting the @fleet_task_ticket/
 // @fleet_task_description user options tracking which ticket is currently
 // active.
