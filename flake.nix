@@ -22,7 +22,7 @@
 
           # Replace with the hash Nix prints on the first build (see
           # the build error); lib.fakeHash forces that failure.
-          vendorHash = nixpkgs.lib.fakeHash;
+          vendorHash = "sha256-cpZVWNgH/SoTu117Iby4QExgP0ROPzWju6A0iUkyQ1o=";
 
           # Build exactly the three commands under cmd/.
           subPackages = [ "cmd/fleet-task" "cmd/fleet-run" "cmd/fleet-cache" ];
